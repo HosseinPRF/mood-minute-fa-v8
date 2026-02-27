@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f6f7fb" />
+  <meta name="description" content="یک ابزار سریع و کاملاً آفلاین برای ثبت احساسات." />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <title>مود دقیقه‌ای</title>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand__icon" src="./icons/icon-192.png" alt="" />
+        <div class="brand__text">
+          <div class="brand__name">مود دقیقه‌ای</div>
+          <div class="brand__tag">وقتی احساست رو بیاری در سطحِ خودآگاه، می‌تونی کنترلش کنی.</div>
+        </div>
+      </div>
+      <div class="topbar__actions">
+        <button id="installBtn" class="btn btn--ghost" type="button" hidden>نصب</button>
+        <button id="syncBtn" class="btn btn--ghost" type="button" title="به‌روزرسانی">به‌روزرسانی</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section id="banner" class="banner" hidden>
+        <div class="banner__title">تنظیم یادآورِ امروز</div>
+        <div class="banner__row">
+          <button data-preset="60" class="chip chip--action" type="button">هر ۱ ساعت</button>
+          <button data-preset="120" class="chip chip--action" type="button">هر ۲ ساعت</button>
+          <button id="openSettingsFromBanner" class="chip chip--action" type="button">سفارشی</button>
+        </div>
+        <div class="banner__hint">یادآورها به‌صورت best-effort هستند و وقتی اپ باز باشد بهتر کار می‌کنند.</div>
+      </section>
+
+      <nav class="tabs" aria-label="Primary">
+        <button class="tab tab--active" data-tab="log" type="button">ثبت</button>
+        <button class="tab" data-tab="history" type="button">تاریخچه</button>
+        <button class="tab" data-tab="insights" type="button">تحلیل</button>
+        <button class="tab" data-tab="settings" type="button">تنظیمات</button>
+      </nav>
+
+      <section id="tab-log" class="panel panel--active">
+        <div id="fileWarning" class="callout" hidden>
+          <div class="callout__title">نکته برای اجرای درست</div>
+          <div class="callout__text">اگر فایل را مستقیم (file://) باز کنی، دکمه‌ها و ذخیره‌سازی ممکن است کار نکنند. لطفاً با یک سرور محلی یا GitHub Pages اجرا کن.</div>
+        </div>
+
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="h1">ثبت سریع</div>
+              <div class="muted">احساساتِ شما در <span id="windowLabel">60</span> دقیقهٔ گذشته.</div>
+            </div>
+<div class="pill" id="offlinePill" title="Offline status">
+              <span class="dot"></span><span id="offlineLabel">Online</span>
+            </div>
+          </div>
+
+          <div class="row row--wrap">
+            <label class="field field--inline">
+              <span class="field__label">بازه</span>
+              <select id="windowSelect" class="select">
+                <option value="60">60 min</option>
+                <option value="120">120 min</option>
+                <option value="30">30 min</option>
+              </select>
+            </label>
+
+            <label class="field field--inline">
+              <span class="field__label">تعداد موقعیت</span>
+              <select id="situationCount" class="select select--small">
+                <option value="1">۱</option>
+                <option value="2">۲</option>
+                <option value="3">۳</option>
+                <option value="4">۴</option>
+                <option value="5">۵</option>
+              </select>
+            </label>
+
+            <div id="sessionPill" class="pill" hidden title="پیشرفت ثبت">
+              <span class="dot" style="background:#22d3ee"></span>
+              <span>موقعیت <span id="sessionIdx">1</span> از <span id="sessionTotal">1</span></span>
+            </div>
+
+            <button id="endSessionBtn" class="btn btn--ghost" type="button" hidden>پایان</button>
+
+
+            <div class="spacer"></div>
+
+            <button id="saveBtn" class="btn btn--primary" type="button">ذخیره</button>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="field">
+            <div class="field__label">احساسات</div>
+            <input id="emotionSearch" class="input" type="search" placeholder="جستجوی احساس..." autocomplete="off" />
+            <div id="emotionGrid" class="emotion-list" aria-label="Emotion list"></div>
+            <div class="muted tiny">نکته: چندتا احساس را می‌تونی همزمان تیک بزنی.</div>
+          </div>
+          <label class="field">
+            <span class="field__label">عنوان موقعیت (اختیاری)</span>
+            <input id="situationTitle" class="input" type="text" placeholder="مثلاً: جلسه، مکالمه، مسیر رفت‌وآمد..." maxlength="80" />
+          </label>
+
+
+          
+          <div class="field">
+            <div class="field__label">نقش من (تحلیل رفتار متقابل - TA)</div>
+            <div id="taChips" class="row row--wrap" aria-label="TA role"></div>
+            <div class="muted tiny">یک مورد را انتخاب کن.</div>
+          </div>
+<div class="field">
+            <div class="field__label">تریگر</div>
+            <div id="triggerChips" class="row row--wrap"></div>
+            <input id="triggerInput" class="input" type="text" placeholder="یا یک تریگر کوتاه بنویس..." maxlength="140" />
+          </div>
+
+          <div class="grid grid--two">
+            <label class="field">
+              <span class="field__label">برداشت من</span>
+              <textarea id="appraisalInput" class="textarea" rows="3" placeholder="تو چطور دیدیش؟" maxlength="420"></textarea>
+            </label>
+            <label class="field">
+              <span class="field__label">واقعیت بیرونی</span>
+              <textarea id="factsInput" class="textarea" rows="3" placeholder="از بیرون چه چیزی قابل مشاهده بود؟" maxlength="420"></textarea>
+            </label>
+          </div>
+
+          <div class="grid grid--two">
+            <label class="field">
+              <span class="field__label">شدت</span>
+              <input id="intensity" class="range" type="range" min="0" max="10" step="1" value="5" />
+              <div class="range__meta"><span>0</span><span id="intensityLabel">5</span><span>10</span></div>
+            </label>
+
+            <label class="field">
+              <span class="field__label">میزان درگیری ذهنی</span>
+              <input id="engagement" class="range" type="range" min="0" max="10" step="1" value="5" />
+              <div class="range__meta"><span>0</span><span id="engagementLabel">5</span><span>10</span></div>
+            </label>
+          </div>
+
+          <div class="row row--wrap">
+            <button id="clearBtn" class="btn btn--ghost" type="button">پاک کردن</button>
+            <button id="testNotifBtn" class="btn btn--ghost" type="button">تست نوتیف</button>
+            <div class="spacer"></div>
+            <div class="muted tiny" id="lastSaved">هنوز چیزی ثبت نشده.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="h2">امروز</div>
+              <div class="muted">آخرین ثبت‌ها.</div>
+            </div>
+          </div>
+          <div id="todayList" class="list"></div>
+        </div>
+      </section>
+
+      <section id="tab-history" class="panel">
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="h1">تاریخچه</div>
+              <div class="muted">ثبت‌های خودت را ببین. همه‌چیز روی دستگاه می‌ماند.</div>
+            </div>
+            <div class="row row--wrap">
+              <button id="exportBtn" class="btn btn--ghost" type="button">خروجی گرفتن</button>
+              <label class="btn btn--ghost" for="importFile" style="cursor:pointer;">ورود اطلاعات</label>
+              <input id="importFile" type="file" accept="application/json" hidden />
+            </div>
+          </div>
+          <div class="field">
+            <span class="field__label">Filter</span>
+            <input id="historySearch" class="input" type="search" placeholder="جستجو در احساس یا تریگر..." autocomplete="off" />
+          </div>
+          <div id="historyList" class="list"></div>
+        </div>
+      </section>
+
+      <section id="tab-insights" class="panel">
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="h1">تحلیل</div>
+              <div class="muted">خلاصه‌های ساده و محلی (۷ روز اخیر).</div>
+            </div>
+          </div>
+          <div class="grid grid--two">
+            <div class="stat">
+              <div class="stat__label">تعداد ثبت‌ها</div>
+              <div class="stat__value" id="statتعداد ثبت‌ها">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat__label">میانگین شدت</div>
+              <div class="stat__value" id="statشدت">0</div>
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="field">
+            <div class="field__label">احساسات پرتکرار</div>
+            <canvas id="chart" width="800" height="360" class="chart" aria-label="Emotion chart" role="img"></canvas>
+            <div class="muted tiny">نمودارها محلی رندر می‌شوند و اینترنت لازم ندارند.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-settings" class="panel">
+        <div class="card">
+          <div class="card__header">
+            <div>
+              <div class="h1">تنظیمات</div>
+              <div class="muted">یادآورها best-effort و آفلاین‌دوست هستند.</div>
+            </div>
+          </div>
+
+          <div class="grid grid--two">
+            <label class="field">
+              <span class="field__label">فاصلهٔ یادآور (دقیقه)</span>
+              <select id="reminderInterval" class="select">
+                <option value="60">60</option>
+                <option value="120">120</option>
+                <option value="90">90</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">ساعت‌های فعال</span>
+              <div class="row">
+                <input id="activeStart" class="input input--small" type="number" min="0" max="23" step="1" value="8" />
+                <span class="muted" style="padding:0 10px;">تا</span>
+                <input id="activeEnd" class="input input--small" type="number" min="0" max="23" step="1" value="22" />
+              </div>
+            </label>
+          </div>
+
+          <div class="row row--wrap">
+            <label class="toggle">
+              <input id="remindersEnabled" type="checkbox" />
+              <span class="toggle__ui"></span>
+              <span>فعال کردن یادآورها</span>
+            </label>
+            <button id="requestNotifBtn" class="btn btn--ghost" type="button">درخواست مجوز</button>
+          </div>
+
+          <div class="callout">
+            <div class="callout__title">محدودیت مهم</div>
+            <div class="callout__text">
+              یادآورهای آفلاین معمولاً وقتی اپ باز باشد اجرا می‌شوند. اگر سیستم‌عامل اپ را کامل ببندد، زمان‌بندی ممکن است اجرا نشود.
+              برای یادآور تضمینی باید پوش با سرور (غیرآفلاین) یا اپ نیتیو داشته باشی.
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="row row--wrap">
+            <button id="resetBtn" class="btn btn--danger" type="button">حذف همهٔ داده‌ها</button>
+            <div class="spacer"></div>
+            <div class="muted tiny" id="storageInfo">فضای ذخیره‌سازی: نامشخص</div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div class="muted tiny">مود دقیقه‌ای آفلاین‌محور است. بدون حساب کاربری. بدون رهگیری.</div>
+      </footer>
+    </main>
+  </div>
+
+  <div id="fatalError" class="callout" hidden style="margin:12px 0;">
+  <div class="callout__title">خطا در اجرای برنامه</div>
+  <div class="callout__text" id="fatalErrorText"></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+
+  <script defer src="./app.js"></script>
+</body>
+</html>
